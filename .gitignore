@@ -1,0 +1,11 @@
+# Compiled program
+switch_simulator
+switch_simulator.exe
+*.exe
+*.o
+*.out
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
