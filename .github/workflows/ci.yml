@@ -1,0 +1,15 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with all warnings as errors
+        run: gcc -Wall -Wextra -Werror -O2 -o switch_simulator switch_simulator.c
+      - name: Run tests
+        run: ./tests/run_tests.sh ./switch_simulator
