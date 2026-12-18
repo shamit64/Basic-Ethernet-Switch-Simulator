@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 #include <time.h>
 
 #define MAX_MAC_ENTRIES 20
@@ -66,6 +67,26 @@ void print_mac_table() {
     printf("-----------------------------\n");
 }
 
+/* Discard the rest of the current input line (after bad input). */
+void clear_line(void) {
+    int c;
+    while((c = getchar()) != '\n' && c != EOF) {}
+}
+
+/* Accept XX:XX:XX:XX:XX:XX with hex digits; store it in upper case. */
+int valid_mac(char* mac) {
+    if(strlen(mac) != 17) return 0;
+    for(int i=0; i<17; i++) {
+        if(i % 3 == 2) {
+            if(mac[i] != ':') return 0;
+        } else {
+            if(!isxdigit((unsigned char)mac[i])) return 0;
+            mac[i] = (char)toupper((unsigned char)mac[i]);
+        }
+    }
+    return 1;
+}
+
 int main() {
     char src[18], dst[18];
     int port;
@@ -75,17 +96,32 @@ int main() {
     
     while(1) {
         printf("\nCommands: s=send frame, m=show MAC table, q=quit\nEnter command: ");
-        scanf(" %c", &cmd);
+        if(scanf(" %c", &cmd) != 1) break;   /* end of input */
 
         if(cmd == 'q') break;
         else if(cmd == 'm') print_mac_table();
         else if(cmd == 's') {
             printf("Enter source MAC (XX:XX:XX:XX:XX:XX): ");
-            scanf("%17s", src);
+            if(scanf("%17s", src) != 1) break;
+            if(!valid_mac(src)) {
+                printf("Invalid MAC address, frame not sent\n");
+                clear_line();
+                continue;
+            }
             printf("Enter destination MAC (XX:XX:XX:XX:XX:XX or FF:FF:FF:FF:FF:FF for broadcast): ");
-            scanf("%17s", dst);
+            if(scanf("%17s", dst) != 1) break;
+            if(!valid_mac(dst)) {
+                printf("Invalid MAC address, frame not sent\n");
+                clear_line();
+                continue;
+            }
             printf("Enter source port (1-%d): ", MAX_PORTS);
-            scanf("%d", &port);
+            if(scanf("%d", &port) != 1 || port < 1 || port > MAX_PORTS) {
+                if(feof(stdin)) break;
+                printf("Invalid port, choose 1-%d. Frame not sent\n", MAX_PORTS);
+                clear_line();
+                continue;
+            }
             send_frame(src, dst, port);
         } else {
             printf("Unknown command\n");
